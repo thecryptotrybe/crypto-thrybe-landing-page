@@ -1,6 +1,30 @@
+import { useState, type FormEvent } from "react";
 import { Reveal } from "./Reveal";
+import { subscribeEmail } from "./subscribeEmail";
 
 export function Citizens() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (status === "loading") return;
+
+    setStatus("loading");
+    setMessage("");
+
+    const result = await subscribeEmail(email, "citizens-waitlist");
+    if (result.ok) {
+      setStatus("success");
+      setMessage("You’re on the list.");
+      setEmail("");
+    } else {
+      setStatus("error");
+      setMessage(result.error);
+    }
+  }
+
   return (
     <section id="citizens" className="relative overflow-hidden px-4 py-16 md:px-8 md:py-24">
       <div className="glow-orb absolute left-[-20%] top-0 h-[360px] w-[420px] opacity-40" />
@@ -33,27 +57,42 @@ export function Citizens() {
             <p className="text-center font-display text-[2rem] font-bold tracking-tight text-gradient-heading brand-glow md:text-7xl md:tracking-[-0.02em]">
               Coming Soon!
             </p>
-            <form
-              className="mx-auto mt-8 flex max-w-[515px] overflow-hidden rounded-xl border border-[#1d1d1d] bg-[#101010] transition-colors duration-300 focus-within:border-brand-bright/40 md:mt-10"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <label className="sr-only" htmlFor="waitlist-email">
-                Email
-              </label>
-              <input
-                id="waitlist-email"
-                type="email"
-                required
-                placeholder="Enter your Email"
-                className="min-w-0 flex-1 bg-transparent px-4 py-3 font-body text-sm text-white outline-none placeholder:text-white/50 md:px-6 md:py-4 md:text-base"
-              />
-              <button
-                type="submit"
-                className="shrink-0 bg-brand px-4 py-3 font-heading text-xs font-bold text-brand-deep shadow-[inset_0_9px_20px_rgba(72,255,69,0.45)] transition duration-300 hover:brightness-110 md:px-8 md:text-base"
+            {status === "success" ? (
+              <p className="mx-auto mt-8 max-w-[515px] text-center font-heading text-sm text-brand-bright md:mt-10 md:text-base">
+                {message}
+              </p>
+            ) : (
+              <form
+                className="mx-auto mt-8 flex max-w-[515px] overflow-hidden rounded-xl border border-[#1d1d1d] bg-[#101010] transition-colors duration-300 focus-within:border-brand-bright/40 md:mt-10"
+                onSubmit={onSubmit}
               >
-                Join the Waitlist
-              </button>
-            </form>
+                <label className="sr-only" htmlFor="waitlist-email">
+                  Email
+                </label>
+                <input
+                  id="waitlist-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={status === "loading"}
+                  placeholder="Enter your Email"
+                  className="min-w-0 flex-1 bg-transparent px-4 py-3 font-body text-sm text-white outline-none placeholder:text-white/50 disabled:opacity-60 md:px-6 md:py-4 md:text-base"
+                />
+                <button
+                  type="submit"
+                  disabled={status === "loading"}
+                  className="shrink-0 bg-brand px-4 py-3 font-heading text-xs font-bold text-brand-deep shadow-[inset_0_9px_20px_rgba(72,255,69,0.45)] transition duration-300 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70 md:px-8 md:text-base"
+                >
+                  {status === "loading" ? "Joining…" : "Join the Waitlist"}
+                </button>
+              </form>
+            )}
+            {status === "error" && message && (
+              <p className="mx-auto mt-3 max-w-[515px] text-center font-body text-sm text-red-400">
+                {message}
+              </p>
+            )}
           </div>
         </Reveal>
       </div>

@@ -1,3 +1,6 @@
+import { useState, type FormEvent } from "react";
+import { subscribeEmail } from "./subscribeEmail";
+
 const columns = [
   {
     title: "Product",
@@ -14,6 +17,28 @@ const columns = [
 ];
 
 export function Footer() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (status === "loading") return;
+
+    setStatus("loading");
+    setMessage("");
+
+    const result = await subscribeEmail(email, "footer-newsletter");
+    if (result.ok) {
+      setStatus("success");
+      setMessage("You’re on the list.");
+      setEmail("");
+    } else {
+      setStatus("error");
+      setMessage(result.error);
+    }
+  }
+
   return (
     <footer
       className="border-t border-white/10 px-4 pt-12 md:px-8 md:pt-16 lg:px-[156px]"
@@ -69,23 +94,33 @@ export function Footer() {
               Keep up to date with everything CryptoTrybe
             </p>
           </div>
-          <form
-            className="flex w-full max-w-[404px] gap-2"
-            onSubmit={(e) => e.preventDefault()}
-          >
-            <input
-              type="email"
-              required
-              placeholder="Enter your email"
-              className="min-w-0 flex-1 rounded-lg border border-[rgba(243,238,255,0.1)] bg-transparent px-3 py-2.5 text-sm text-white outline-none placeholder:text-[rgba(239,237,253,0.6)]"
-            />
-            <button
-              type="submit"
-              className="rounded-lg border border-[rgba(243,238,255,0.08)] bg-white/[0.04] px-4 py-2 text-sm text-white hover:bg-white/10"
-            >
-              Join
-            </button>
-          </form>
+          {status === "success" ? (
+            <p className="w-full max-w-[404px] font-heading text-sm text-brand-bright">{message}</p>
+          ) : (
+            <form className="flex w-full max-w-[404px] flex-col gap-2" onSubmit={onSubmit}>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={status === "loading"}
+                  placeholder="Enter your email"
+                  className="min-w-0 flex-1 rounded-lg border border-[rgba(243,238,255,0.1)] bg-transparent px-3 py-2.5 text-sm text-white outline-none placeholder:text-[rgba(239,237,253,0.6)] disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={status === "loading"}
+                  className="rounded-lg border border-[rgba(243,238,255,0.08)] bg-white/[0.04] px-4 py-2 text-sm text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {status === "loading" ? "…" : "Join"}
+                </button>
+              </div>
+              {status === "error" && message && (
+                <p className="text-sm text-red-400">{message}</p>
+              )}
+            </form>
+          )}
         </div>
 
         <div className="flex flex-col gap-4 py-10 text-sm text-[rgba(239,237,253,0.6)] md:flex-row md:items-center md:justify-between">
